@@ -103,3 +103,8 @@ typedef struct APU {
 	uint8_t master_status;           //$4015 (read)
 	uint8_t frame_counter;           //$4017
 } APU;
+
+extern APU apu;
+
+void apu_register_write(uint16_t addr, uint8_t data);
+uint8_t apu_register_read(uint16_t addr, uint8_t data);
