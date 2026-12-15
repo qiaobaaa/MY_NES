@@ -28,6 +28,15 @@ typedef struct PULSE {
 		};
         uint8_t trigger;             //$4003/$4007 
     };
+
+	//状态值非本身
+	uint8_t length_counter;
+	uint8_t sweep_reload;
+	//uint8_t linear_counter;
+	//uint8_t linear_restart;
+	uint8_t envelope_restart;
+	uint16_t cur_period;
+	uint32_t phase_acc;
 } PULSE;
 
 typedef struct TRIANGLE {
@@ -47,6 +56,13 @@ typedef struct TRIANGLE {
 		};
         uint8_t trigger;             //$400B        
     };
+
+	//状态机非本身寄存器读写
+	uint8_t length_counter;
+	uint8_t linear_counter;
+	uint8_t linear_restart;
+	uint16_t cur_period;
+	uint32_t phase_acc;
 } TRIANGLE;
 
 typedef struct NOISE {
@@ -75,6 +91,9 @@ typedef struct NOISE {
 		};
         uint8_t len_counter;         //$400F            
     };
+
+	uint8_t length_counter;
+    uint8_t envelope_restart;
 } NOISE;
 
 typedef struct DMC {
@@ -90,6 +109,9 @@ typedef struct DMC {
 	uint8_t load_counter:7;          //$4011
 	uint8_t sample_addr;             //$4012 
 	uint8_t sample_len;              //$4013
+	uint8_t length_counter;
+	uint8_t irq_flag;
+	uint8_t bytes_remaining;
 } DMC;
 
 
@@ -101,10 +123,27 @@ typedef struct APU {
 	DMC dmc;
 	uint8_t master_control;          //$4015 (write)
 	uint8_t master_status;           //$4015 (read)
+	union {
+        struct {
+            uint8_t pulse1_status:1;        /*  write:Enable pulse1 channels   read:length counter of pulse1 */
+            uint8_t pulse2_status:1;        /*  write:Enable pulse2 channels   read:length counter of pulse2 */
+            uint8_t triangle_status:1;      /*  write:Enable triangle channels read:length counter of triangle */
+            uint8_t noise_status:1;         /*  write:Enable noise channels    read:length counter of noise */
+            uint8_t dmc_status:1;           /*  write:Enable dmc channels      read:dmc active */
+            uint8_t :1;
+            uint8_t frame_interrupt:1;      /*  frame interrupt (F) only read */
+            uint8_t dmc_interrupt:1;        /*  DMC interrupt (I) only read */
+        };                                  
+        uint8_t status;                     /*  Status ($4015) 
+                                                The status register is used to enable and disable individual channels, 
+                                                control the DMC, and can read the status of length counters and APU interrupts. */
+    };
 	uint8_t frame_counter;           //$4017
+	uint8_t irq_flag;
 } APU;
 
 extern APU apu;
 
 void apu_register_write(uint16_t addr, uint8_t data);
 uint8_t apu_register_read(uint16_t addr, uint8_t data);
+uint8_t apu_read_status();

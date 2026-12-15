@@ -26,10 +26,13 @@
 // =============================================================================
 // 显示初始化
 // =============================================================================
+//#include "displays_config.h"
+
 Arduino_ESP32DSIPanel *dsipanel = new Arduino_ESP32DSIPanel(
   display_cfg.hsync_pulse_width, display_cfg.hsync_back_porch, display_cfg.hsync_front_porch,
   display_cfg.vsync_pulse_width, display_cfg.vsync_back_porch, display_cfg.vsync_front_porch,
-  display_cfg.prefer_speed);
+  display_cfg.prefer_speed,
+  display_cfg.lane_bit_rate);   // 预设 1000 Mbps，见 displays_config.h
 Arduino_DSI_Display *gfx = new Arduino_DSI_Display(
   display_cfg.width, display_cfg.height, dsipanel, 1, true, -1, display_cfg.init_cmds, display_cfg.init_cmds_size);
 
