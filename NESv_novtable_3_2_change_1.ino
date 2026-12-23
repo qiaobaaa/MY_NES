@@ -218,8 +218,8 @@ static bool readRomFull(File &f, uint8_t *buf, size_t len, int tries = 3) {
 */
 void print_gfx_error(uint8_t types)
 {
-  gfx->fillRect(36, 214, 150, 22, RGB565_BLACK);
-  gfx->setCursor(40, 218);
+  gfx->fillRect(100, 196, 220, 42, RGB565_BLACK);
+  gfx->setCursor(100, 210);
   char str[46];
   switch (types)
   {
@@ -230,11 +230,14 @@ void print_gfx_error(uint8_t types)
     gfx->print("ROM is an illegal ROM, please check.");
     break;
   case 2:
-    snprintf(str, sizeof(str), "Mapper type not supported, mapper_id = %u", mapper_num);
+    //snprintf(str, sizeof(str), "Mapper type not supported,id = %u", mapper_num);
+    gfx->print("Mapper type not supported");
+    gfx->setCursor(100, 226);
+    snprintf(str, sizeof(str), "Mapperid = %u", mapper_num);
     gfx->print(str);
     break;
   case 3:
-    snprintf(str, sizeof(str), "Mapper creation failed, mapper_id = %u", mapper_num);
+    snprintf(str, sizeof(str), "Mapper creation failed,id = %u", mapper_num);
     gfx->print(str);
     break;
   case 4:
@@ -935,7 +938,7 @@ void drawUI() {
   }
 
   int totalPages = (totalGames + GAMES_PER_PAGE - 1) / GAMES_PER_PAGE;
-  gfx->fillRect(LIST_START_X, gfx->height() - 16 - ascent, 120, LINE_H, RGB565_BLUE);
+  gfx->fillRect(LIST_START_X, gfx->height() - 16 - ascent, 80, LINE_H, RGB565_BLUE);
   gfx->setCursor(LIST_START_X, gfx->height() - 16);
   gfx->print("Page: ");
   gfx->print(currentPage + 1);
@@ -1004,6 +1007,7 @@ void loop() {
     if (btn != NONE) {
       if (lastBtn == NONE) {
         if (now - keyPressStart > KEY_DEBOUNCE) {
+          gfx->fillRect(100, 196, 220, 42, RGB565_BLUE);
           handleMenuInput(btn);
           if (currentState == STATE_FILE_LIST) drawUI();
           keyPressStart = now;
