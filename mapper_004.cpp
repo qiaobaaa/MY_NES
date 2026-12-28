@@ -194,6 +194,18 @@ static void register_write(void* self, uint16_t addr, uint8_t data) {
   }
 }
 
+/*
+  https://www.nesdev.org/wiki/MMC3
+  这是 MMC3 最核心的时序规则：
+  Counter operation:
+    1. When the IRQ is clocked (filtered A12 0→1), the counter value is checked - if zero or the reload flag is true, 
+       it's reloaded with the IRQ latched value at $C000; otherwise, it decrements.
+    2. If the IRQ counter is zero and IRQs are enabled ($E001), an IRQ is triggered. 
+       The "alternate revision" checks the IRQ counter transition 1→0, whether from decrementing or reloading.
+    当 IRQ 被时钟触发（滤波后的 A12 0→1）时，会检查计数器的值——如果为零或重载标志为真，就用 $C000 处的 IRQ 锁存值重新加载；否则就递减。 
+    如果 IRQ 计数器为零且 IRQ 已启用（$E001），则会触发 IRQ。"alternate revision" 会检查 IRQ 计数器从 1→0 的跳变，无论这个跳变来自递减还是重载。
+    本实现采用普通 MMC3B/C（normal）语义：每次 clock 后检查 counter == 0 && enable，不采用 alternate 的 1→0 跳变判定。
+*/
 static void irq_trigger(void* self) {
   Mapper004* m = (Mapper004*)self;
   //渲染关闭跳过
@@ -204,21 +216,10 @@ static void irq_trigger(void* self) {
     m->irq_reload = 0;
   } else {
     m->irq_counter--;
-    //if (m->irq_counter == 0 && m->irq_enable) {
-     // cpu.irq_pending = 1;
-    //}
   }
 
-  /*
-  这是 MMC3 最核心的时序规则：IRQ 只在计数器"减到 0"时触发，
-  "装填回 0"不触发——你自己的参考实现注释写的就是这个（nes_mapper4.c:258-261），
-  参考的触发判断在 else 分支内（:276-278）。你的判断写在 if/else 外面，reload 路径也会走到。
-  差别在 irq_latch == 0 时（正是你 create 的上电初值）：
-  游戏若先 $E001 使能再写 latch，你的实现会每行都触发（每行 reload 到 0 就满足 counter==0 && enable），
-  真实硬件则不触发（每行都装填、从未"减到 0"）。正常顺序的游戏感觉不到，但这是准确性 bug。改成：
-  */
-  if (m->irq_counter ==0 && m->irq_enable){
-   cpu.irq_pending = 1;
+  if (m->irq_counter == 0 && m->irq_enable) {
+    cpu.irq_pending = 1;
   }
 }
 /*
